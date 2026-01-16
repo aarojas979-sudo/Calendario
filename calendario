@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Calendario 2026 Aero - Persistencia Total</title>
+    <style>
+        :root {
+            --glass: rgba(255, 255, 255, 0.3);
+            --glass-border: rgba(255, 255, 255, 0.5);
+        }
+
+        body {
+            background: linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%);
+            background-attachment: fixed;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .counter-panel {
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid var(--glass-border);
+            padding: 15px 40px;
+            border-radius: 50px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+            color: #004a7c;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, 260px); 
+            gap: 20px;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .month-card {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 15px;
+            border: 1px solid var(--glass-border);
+            padding: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        h2 { text-align: center; color: #004a7c; font-size: 1.1rem; margin-bottom: 10px; }
+        table { width: 100%; border-spacing: 2px; }
+        th { font-size: 0.7rem; color: #0056b3; }
+        
+        td {
+            text-align: center; width: 32px; height: 32px;
+            cursor: pointer; border-radius: 50%; transition: 0.2s; font-size: 0.85rem;
+            color: #1a3a5a;
+        }
+
+        /* CLASE CRÍTICA: Se fuerza el color con !important */
+        td.libre {
+            background: linear-gradient(135deg, #00d2ff 0%, #3a7bd5 100%) !important;
+            color: white !important;
+            font-weight: bold !important;
+            box-shadow: 0 4px 10px rgba(0, 168, 255, 0.4);
+            transform: scale(1.1);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="counter-panel">
+        Días marcados: <span id="total-dias" style="font-weight: bold; color: #007bff;">0</span>
+    </div>
+
+    <div class="calendar-grid" id="calendar"></div>
+
+    <script>
+        const months = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+        const days = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"];
+        const STORAGE_KEY = 'mis_libres_2026_final';
+
+        // 1. CARGA DE DATOS: Esta es la parte que fallaba
+        function getLibres() {
+            const data = localStorage.getItem(STORAGE_KEY);
+            return data ? JSON.parse(data) : [];
+        }
+
+        // 2. RENDERIZADO: Se asegura de pintar los días al crear la tabla
+        function drawCalendar() {
+            const container = document.getElementById('calendar');
+            const marcados = getLibres(); // Leer memoria antes de dibujar
+            container.innerHTML = '';
+
+            for (let m = 0; m < 12; m++) {
+                let date = new Date(2026, m, 1);
+                let card = document.createElement('div');
+                card.className = 'month-card';
+                let html = `<h2>${months[m]}</h2><table><tr>${days.map(d => `<th>${d}</th>`).join('')}</tr><tr>`;
+                
+                let start = (date.getDay() === 0) ? 6 : date.getDay() - 1;
+                for (let i = 0; i < start; i++) html += `<td></td>`;
+
+                while (date.getMonth() === m) {
+                    let d = date.getDate();
+                    let id = `d-${m}-${d}`;
+                    // Comprobar si este ID específico está guardado
+                    let clase = marcados.includes(id) ? 'libre' : '';
+                    
+                    html += `<td id="${id}" class="${clase}" onclick="toggleDia('${id}')">${d}</td>`;
+                    if (date.getDay() === 0) html += `</tr><tr>`;
+                    date.setDate(date.getDate() + 1);
+                }
+                html += `</tr></table>`;
+                card.innerHTML = html;
+                container.appendChild(card);
+            }
+            document.getElementById('total-dias').innerText = marcados.length;
+        }
+
+        // 3. INTERACCIÓN: Guarda y cambia el color al instante
+        function toggleDia(id) {
+            let marcados = getLibres();
+            const el = document.getElementById(id);
+            
+            if (marcados.includes(id)) {
+                marcados = marcados.filter(item => item !== id);
+                el.classList.remove('libre');
+            } else {
+                marcados.push(id);
+                el.classList.add('libre');
+            }
+            
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(marcados));
+            document.getElementById('total-dias').innerText = marcados.length;
+        }
+
+        // 4. EJECUCIÓN: Se dispara al cargar la página
+        window.onload = drawCalendar;
+    </script>
+</body>
+</html>
